@@ -1,0 +1,1 @@
+{"version":3,"routes":[{"src":"^/(?:(.+)/)?index(?:\\.html)?/?$","headers":{"Location":"/$1"},"status":308},{"src":"^/(.*)\\.html/?$","headers":{"Location":"/$1"},"status":308},{"src":"^/(.*)/$","headers":{"Location":"/$1"},"status":308}],"overrides":{"googlec93df63063401bb8.html":{"path":"googlec93df63063401bb8","contentType":"text/html; charset=utf-8"}}}
