@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>כדורי צבע</title>
+<title>Color Balls</title>
+<meta name="theme-color" content="#0b0f19">
+<meta name="application-name" content="Color Balls">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="512x512" href="/color-balls-icon-512.png">
+<link rel="apple-touch-icon" href="/color-balls-icon-512.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;900&display=swap">
 <style>
 :root{color-scheme:dark;--fg:#f1f5f9;--mut:#94a3b8;--pri:#22d3ee;--acc:#fbbf24;--bad:#fb7185;--sec:#1e293b;--bd:rgba(255,255,255,.1);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -49,7 +54,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 <script>
 const C=[['#06b6d4','rgba(6,182,212,.65)','lb'],['#ec4899','rgba(236,72,153,.65)','pk'],['#eab308','rgba(234,179,8,.65)','yl'],['#10b981','rgba(16,185,129,.65)','gr']];
 const T={he:{
-app:'כדורי צבע',tag:'שלושה משחקים קצרים וצבעוניים',back:'חזרה לתפריט',lb:'תכלת',pk:'ורוד',yl:'צהוב',gr:'ירוק',
+app:'Color Balls',tag:'שלושה משחקים קצרים וצבעוניים',back:'חזרה לתפריט',lb:'תכלת',pk:'ורוד',yl:'צהוב',gr:'ירוק',
 score:'ניקוד',best:'שיא',help:'עזרה',start:'התחל לשחק!',resume:'חזרה למשחק',again:'שחק שוב',nb:'שיא חדש!',
 g0:'שרשרת כדורים',d0:'חבר כדורים סמוכים מאותו צבע. אינסופי ובלי לחץ.',g1:'זיכרון כדורים',d1:'צפה ברצף האורות וחזור עליו בדיוק.',g2:'לחיצת צבע',d2:'לחץ מהר על הצבע שנאמר. 30 שניות.',
 chains:'שרשראות',longest:'הארוכה ביותר',
@@ -98,7 +103,7 @@ function shell(){
   if(!g)$('#bk').onclick=()=>go('menu')}
 function apply(){document.documentElement.lang=lang;document.documentElement.dir=lang==='he'?'rtl':'ltr';document.title=t('app')}
 function go(s){if(stop)stop();stop=null;screen=s;shell();const v=$('#view');
-  if(s==='menu'){v.innerHTML=`<div class="menu"><div style="display:flex;gap:12px">${C.map(c=>`<span style="width:28px;height:28px;border-radius:50%;background:${c[0]};box-shadow:0 0 16px ${c[1]}"></span>`).join('')}</div><div style="text-align:center"><div style="font-size:36px;font-weight:900">${t('app')}</div><div style="font-size:14px;color:var(--mut)">${t('tag')}</div></div><ul>${[0,1,2].map(i=>`<li><button class="card glass" data-g="${i}"><i style="background:${C[i][0]};box-shadow:0 0 18px ${C[i][1]}">${['🔗','🧠','🎯'][i]}</i><div><b>${t('g'+i)}</b><span>${t('d'+i)}</span></div></button></li>`).join('')}</ul></div>`;
+  if(s==='menu'){v.innerHTML=`<div class="menu"><img src="/color-balls-icon-512.png" width="72" height="72" alt="Color Balls logo" style="border-radius:18px;object-fit:cover"><div style="text-align:center"><div style="font-size:36px;font-weight:900">${t('app')}</div><div style="font-size:14px;color:var(--mut)">${t('tag')}</div></div><ul>${[0,1,2].map(i=>`<li><button class="card glass" data-g="${i}"><i style="background:${C[i][0]};box-shadow:0 0 18px ${C[i][1]}">${['🔗','🧠','🎯'][i]}</i><div><b>${t('g'+i)}</b><span>${t('d'+i)}</span></div></button></li>`).join('')}</ul></div>`;
     v.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{initA();go(+b.dataset.g)})}
   else [chainG,memG,tapG][s](v)}
 
