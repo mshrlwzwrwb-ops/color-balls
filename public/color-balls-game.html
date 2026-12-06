@@ -109,7 +109,7 @@ function go(s){if(stop)stop();stop=null;screen=s;shell();const v=$('#view');
 
 /* ---------- Game 1: Ball Chain ---------- */
 function chainG(v){
-  const N=5;let sc=0,cn=0,lg=0,bst=best('chain'),ch=[],ps=[],tx=[],drag=false,ptr=null,raf,act=false,L={w:0,h:0,c:0,x:0,y:0};
+  const N=5;let sc=0,cn=0,lg=0,bst=best('chain'),ch=[],ps=[],tx=[],drag=false,ptr=null,raf,act=false,lastFrame=0,L={w:0,h:0,c:0,x:0,y:0};
   const mk=d=>({ty:rnd(4),sc:d>0?1:0,dr:d||0,ph:Math.random()*6.28});
   const valid=g=>{const seen=new Set();for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(seen.has(r+','+c))continue;const ty=g[r][c].ty,st=[[r,c]];let n=0;seen.add(r+','+c);while(st.length){const[a,b]=st.pop();if(++n>=3)return true;for(let dr=-1;dr<2;dr++)for(let dc=-1;dc<2;dc++){const x=a+dr,y=b+dc,k=x+','+y;if(x<0||y<0||x>=N||y>=N||seen.has(k)||g[x][y].ty!==ty)continue;seen.add(k);st.push([x,y])}}}return false};
   const newGrid=()=>{let g;do g=Array.from({length:N},()=>Array.from({length:N},()=>mk()));while(!valid(g));return g};
@@ -120,10 +120,10 @@ function chainG(v){
   const rs=()=>{const R=main.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);cv.width=R.width*d;cv.height=R.height*d;X.setTransform(d,0,0,d,0,0);const c=Math.min((R.width-32)/N,(R.height-32)/N);L={w:R.width,h:R.height,c,x:(R.width-c*N)/2,y:(R.height-c*N)/2}};
   rs();const ro=new ResizeObserver(rs);ro.observe(main);
   const ff=getComputedStyle(cv).fontFamily;
-  const draw=tm=>{const{w,h,c,x,y}=L;X.clearRect(0,0,w,h);X.fillStyle='rgba(148,163,184,.06)';
+  const draw=tm=>{const dt=lastFrame?Math.min(tm-lastFrame,50):16.667;lastFrame=tm;const{w,h,c,x,y}=L;X.clearRect(0,0,w,h);X.fillStyle='rgba(148,163,184,.06)';
     for(let r=0;r<N;r++)for(let q=0;q<N;q++){X.beginPath();X.arc(x+q*c+c/2,y+r*c+c/2,c*.38,0,6.283);X.fill()}
     if(ch.length){const col=C[g[ch[0][0]][ch[0][1]].ty][0];X.beginPath();ch.forEach(([r,q],i)=>{const p=ctr(r,q);i?X.lineTo(p.x,p.y):X.moveTo(p.x,p.y)});if(ptr&&drag)X.lineTo(ptr.x,ptr.y);X.strokeStyle=col;X.lineWidth=Math.max(6,c*.12);X.lineCap=X.lineJoin='round';X.shadowColor=col;X.shadowBlur=14;X.stroke();X.shadowBlur=0}
-    for(let r=0;r<N;r++)for(let q=0;q<N;q++){const n=g[r][q];if(n.sc<1)n.sc=Math.min(1,n.sc+.1);if(n.dr>0)n.dr=Math.max(0,n.dr-Math.max(.06,n.dr*.16));const p=ctr(r,q),sel=ch.some(a=>a[0]===r&&a[1]===q),s=n.sc*(sel?1.15:1+Math.sin(tm/450+n.ph)*.03);
+    for(let r=0;r<N;r++)for(let q=0;q<N;q++){const n=g[r][q];if(n.sc<1)n.sc=Math.min(1,n.sc+dt/150);if(n.dr>0){n.dr*=Math.exp(-dt/100);if(n.dr<.006)n.dr=0}const p=ctr(r,q),sel=ch.some(a=>a[0]===r&&a[1]===q),s=n.sc*(sel?1.15:1+Math.sin(tm/450+n.ph)*.03);
       X.save();X.translate(p.x,p.y-n.dr*c);X.scale(s,s);X.beginPath();X.arc(0,0,c*.32,0,6.283);X.fillStyle=C[n.ty][0];X.shadowColor=C[n.ty][1];X.shadowBlur=sel?24:10;X.fill();X.shadowBlur=0;
       if(r===2&&q===2){X.save();X.rotate(tm/1400);X.beginPath();X.arc(0,0,c*.42,0,6.283);X.strokeStyle='#fbbf24';X.lineWidth=3;X.setLineDash([5,5]);X.stroke();X.restore()}
       X.beginPath();X.arc(0,0,c*.11,0,6.283);X.fillStyle='rgba(255,255,255,.92)';X.fill();X.restore()}
@@ -176,7 +176,7 @@ function memG(v){
 /* ---------- Game 3: Color Tap ---------- */
 function tapG(v){
   const DUR=30000,PEN=2000;let ph='idle',sc=0,cb=0,hits=0,bst=best('tap'),b0=bst,endAt=0,iv,rd,pt;
-  const mkR=prev=>{let tg;do tg=rnd(4);while(tg===prev);const inks=[0,1,2,3].filter(i=>i!==tg),o=[0,1,2,3];for(let i=3;i>0;i--){const j=rnd(i+1);[o[i],o[j]]=[o[j],o[i]]}return{tg,ink:inks[rnd(3)],o}};
+  const mkR=prev=>{let tg;do tg=rnd(4);while(tg===prev);const inks=[0,1,2,3].filter(i=>i!==tg);return{tg,ink:inks[rnd(3)],o:[0,1,2,3]}};
   v.innerHTML=bar([[t('score'),0,'var(--pri)'],[t('time'),'30.0'],[t('streak'),0,'var(--acc)']])+`<main class="glass center"><div class="tb"><div id="tb" style="width:100%"></div></div><div style="text-align:center" aria-live="polite"><div style="font-size:14px;font-weight:600;color:var(--mut)">${t('tap')}</div><div class="word" id="wd"></div></div><div class="grid" id="gd"></div></main>`;
   const main=v.querySelector('main');
   const paint=()=>{const w=$('#wd');w.textContent=t(C[rd.tg][2]);w.style.color='var(--fg)';w.style.textShadow='none';
