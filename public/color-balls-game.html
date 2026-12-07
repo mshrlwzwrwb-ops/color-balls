@@ -109,7 +109,7 @@ function go(s){if(stop)stop();stop=null;screen=s;shell();const v=$('#view');
 
 /* ---------- Game 1: Ball Chain ---------- */
 function chainG(v){
-  const N=5;let sc=0,cn=0,lg=0,bst=best('chain'),ch=[],ps=[],tx=[],drag=false,ptr=null,raf,act=false,lastFrame=0,L={w:0,h:0,c:0,x:0,y:0};
+  const N=5,lowPower=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;let sc=0,cn=0,lg=0,bst=best('chain'),ch=[],ps=[],tx=[],drag=false,ptr=null,raf=0,act=false,lastFrame=0,qualityReduced=lowPower,slowFrames=0,L={w:0,h:0,c:0,x:0,y:0};
   const mk=d=>({ty:rnd(4),sc:d>0?1:0,dr:d||0,ph:Math.random()*6.28});
   const valid=g=>{const seen=new Set();for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(seen.has(r+','+c))continue;const ty=g[r][c].ty,st=[[r,c]];let n=0;seen.add(r+','+c);while(st.length){const[a,b]=st.pop();if(++n>=3)return true;for(let dr=-1;dr<2;dr++)for(let dc=-1;dc<2;dc++){const x=a+dr,y=b+dc,k=x+','+y;if(x<0||y<0||x>=N||y>=N||seen.has(k)||g[x][y].ty!==ty)continue;seen.add(k);st.push([x,y])}}}return false};
   const newGrid=()=>{let g;do g=Array.from({length:N},()=>Array.from({length:N},()=>mk()));while(!valid(g));return g};
@@ -117,21 +117,22 @@ function chainG(v){
   v.innerHTML=bar([[t('score'),0,'var(--pri)'],[t('chains'),0],[t('longest'),0,'var(--acc)']])+`<main class="glass"><canvas></canvas></main><footer class="glass foot"><span>${t('best')}: <b id="bs" style="color:var(--acc)">${bst}</b></span><button class="ib" id="hp" disabled>❔ ${t('help')}</button></footer>`;
   const main=v.querySelector('main'),cv=main.querySelector('canvas'),X=cv.getContext('2d');
   const ctr=(r,c)=>({x:L.x+c*L.c+L.c/2,y:L.y+r*L.c+L.c/2});
-  const rs=()=>{const R=main.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);cv.width=R.width*d;cv.height=R.height*d;X.setTransform(d,0,0,d,0,0);const c=Math.min((R.width-32)/N,(R.height-32)/N);L={w:R.width,h:R.height,c,x:(R.width-c*N)/2,y:(R.height-c*N)/2}};
+  const rs=()=>{const R=main.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,qualityReduced?1.2:1.6);cv.width=R.width*d;cv.height=R.height*d;X.setTransform(d,0,0,d,0,0);const c=Math.min((R.width-32)/N,(R.height-32)/N);L={w:R.width,h:R.height,c,x:(R.width-c*N)/2,y:(R.height-c*N)/2}};
   rs();const ro=new ResizeObserver(rs);ro.observe(main);
   const ff=getComputedStyle(cv).fontFamily;
-  const draw=tm=>{const dt=lastFrame?Math.min(tm-lastFrame,50):16.667;lastFrame=tm;const{w,h,c,x,y}=L;X.clearRect(0,0,w,h);X.fillStyle='rgba(148,163,184,.06)';
+  const draw=tm=>{if(!act||document.hidden){raf=0;return}const dt=lastFrame?Math.min(tm-lastFrame,50):16.667;lastFrame=tm;if(dt>23){if(++slowFrames>=8&&!qualityReduced){qualityReduced=true;rs();slowFrames=0}}else slowFrames=0;const{w,h,c,x,y}=L,selected=new Set(ch.map(([r,q])=>r*N+q));X.clearRect(0,0,w,h);X.fillStyle='rgba(148,163,184,.06)';
     for(let r=0;r<N;r++)for(let q=0;q<N;q++){X.beginPath();X.arc(x+q*c+c/2,y+r*c+c/2,c*.38,0,6.283);X.fill()}
     if(ch.length){const col=C[g[ch[0][0]][ch[0][1]].ty][0];X.beginPath();ch.forEach(([r,q],i)=>{const p=ctr(r,q);i?X.lineTo(p.x,p.y):X.moveTo(p.x,p.y)});if(ptr&&drag)X.lineTo(ptr.x,ptr.y);X.strokeStyle=col;X.lineWidth=Math.max(6,c*.12);X.lineCap=X.lineJoin='round';X.shadowColor=col;X.shadowBlur=14;X.stroke();X.shadowBlur=0}
-    for(let r=0;r<N;r++)for(let q=0;q<N;q++){const n=g[r][q];if(n.sc<1)n.sc=Math.min(1,n.sc+dt/150);if(n.dr>0){n.dr*=Math.exp(-dt/100);if(n.dr<.006)n.dr=0}const p=ctr(r,q),sel=ch.some(a=>a[0]===r&&a[1]===q),s=n.sc*(sel?1.15:1+Math.sin(tm/450+n.ph)*.03);
-      X.save();X.translate(p.x,p.y-n.dr*c);X.scale(s,s);X.beginPath();X.arc(0,0,c*.32,0,6.283);X.fillStyle=C[n.ty][0];X.shadowColor=C[n.ty][1];X.shadowBlur=sel?24:10;X.fill();X.shadowBlur=0;
+    for(let r=0;r<N;r++)for(let q=0;q<N;q++){const n=g[r][q];if(n.sc<1)n.sc=Math.min(1,n.sc+dt/150);if(n.dr>0){n.dr*=Math.exp(-dt/100);if(n.dr<.006)n.dr=0}const p=ctr(r,q),sel=selected.has(r*N+q),s=n.sc*(sel?1.15:1+Math.sin(tm/450+n.ph)*.03);
+      X.save();X.translate(p.x,p.y-n.dr*c);X.scale(s,s);X.beginPath();X.arc(0,0,c*.32,0,6.283);X.fillStyle=C[n.ty][0];X.shadowColor=C[n.ty][1];X.shadowBlur=qualityReduced?(sel?10:4):(sel?16:7);X.fill();X.shadowBlur=0;
       if(r===2&&q===2){X.save();X.rotate(tm/1400);X.beginPath();X.arc(0,0,c*.42,0,6.283);X.strokeStyle='#fbbf24';X.lineWidth=3;X.setLineDash([5,5]);X.stroke();X.restore()}
       X.beginPath();X.arc(0,0,c*.11,0,6.283);X.fillStyle='rgba(255,255,255,.92)';X.fill();X.restore()}
     for(let i=ps.length-1;i>=0;i--){const p=ps[i];X.save();X.globalAlpha=Math.max(0,p.l);X.beginPath();if(p.ring){X.arc(p.x,p.y,p.r*(1.5-p.l),0,6.283);X.strokeStyle=p.col;X.lineWidth=3;X.stroke()}else{X.arc(p.x,p.y,p.r,0,6.283);X.fillStyle=p.col;X.fill();p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97}X.restore();p.l-=.03;if(p.l<=0)ps.splice(i,1)}
     X.textAlign='center';X.textBaseline='middle';X.font=`900 ${Math.round(Math.max(18,c*.28))}px ${ff}`;
     for(let i=tx.length-1;i>=0;i--){const f=tx[i];X.save();X.globalAlpha=Math.max(0,f.l);X.direction=lang==='en'||/^[+\d]/.test(f.s)?'ltr':'rtl';X.fillStyle=f.col;X.shadowColor='rgba(0,0,0,.6)';X.shadowBlur=8;X.fillText(f.s,w/2,f.y*h);X.restore();f.y-=.0018;f.l-=.016;if(f.l<=0)tx.splice(i,1)}
     raf=requestAnimationFrame(draw)};
-  raf=requestAnimationFrame(draw);
+  const onVisibility=()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0}else if(act&&!raf){lastFrame=0;raf=requestAnimationFrame(draw)}};
+  document.addEventListener('visibilitychange',onVisibility);
   const loc=e=>{const R=cv.getBoundingClientRect();return{x:e.clientX-R.left,y:e.clientY-R.top}};
   const hit=(p,strict)=>{const q=Math.floor((p.x-L.x)/L.c),r=Math.floor((p.y-L.y)/L.c);if(r<0||q<0||r>=N||q>=N)return null;if(strict){const m=ctr(r,q);if(Math.hypot(m.x-p.x,m.y-p.y)>L.c*.42)return null}return[r,q]};
   const ring=a=>{const p=ctr(a[0],a[1]);ps.push({x:p.x,y:p.y,vx:0,vy:0,col:C[g[a[0]][a[1]].ty][0],r:L.c*.45,l:.5,ring:1})};
@@ -141,7 +142,7 @@ function chainG(v){
     if(ch.some(b=>b[0]===a[0]&&b[1]===a[1])||Math.abs(last[0]-a[0])>1||Math.abs(last[1]-a[1])>1||g[a[0]][a[1]].ty!==g[ch[0][0]][ch[0][1]].ty)return;
     ch.push(a);tone(260*1.12**Math.min(ch.length-1,16));ring(a)};
   const fin=()=>{if(!drag)return;drag=false;ptr=null;const c=ch;ch=[];if(c.length<3)return;
-    for(const[r,q]of c){const p=ctr(r,q);for(let i=0;i<10;i++)ps.push({x:p.x,y:p.y,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7,col:C[g[r][q].ty][0],r:Math.random()*4+2,l:1})}
+    for(const[r,q]of c){const p=ctr(r,q);for(let i=0;i<(qualityReduced?4:10);i++)ps.push({x:p.x,y:p.y,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7,col:C[g[r][q].ty][0],r:Math.random()*4+2,l:1})}
     const core=c.some(a=>a[0]===2&&a[1]===2),big=c.length>=5;let pts=c.length*15;if(core)pts*=2;if(big)pts+=50;sc+=pts;cn++;lg=Math.max(lg,c.length);
     const rm=new Set(c.map(a=>a.join(',')));
     for(let q=0;q<N;q++){const sv=[];for(let r=N-1;r>=0;r--)if(!rm.has(r+','+q))sv.push([g[r][q],r]);const em=N-sv.length;let r=N-1;for(const[cell,from]of sv){cell.dr+=r-from;g[r][q]=cell;r--}for(;r>=0;r--)g[r][q]=mk(em)}
@@ -150,9 +151,9 @@ function chainG(v){
     setS(0,sc);setS(1,cn);setS(2,lg);if(sc>bst){bst=sc;store.set('cb_chain',bst);$('#bs').textContent=bst}};
   cv.onpointerup=cv.onpointercancel=fin;
   let started=false;const hp=$('#hp');
-  const intro=()=>{act=false;hp.disabled=true;overlay(main,{title:t('g0'),body:t('ci'),items:[[t('c1'),t('c1t'),'var(--pri)'],[t('c2'),t('c2t'),'var(--acc)'],[t('c3'),t('c3t'),'#f472b6'],[t('c4'),t('c4t'),'#34d399']],btn:started?t('resume'):t('start'),fn:()=>{started=true;act=true;hp.disabled=false;initA()}})};
+  const intro=()=>{act=false;if(raf)cancelAnimationFrame(raf);raf=0;hp.disabled=true;overlay(main,{title:t('g0'),body:t('ci'),items:[[t('c1'),t('c1t'),'var(--pri)'],[t('c2'),t('c2t'),'var(--acc)'],[t('c3'),t('c3t'),'#f472b6'],[t('c4'),t('c4t'),'#34d399']],btn:started?t('resume'):t('start'),fn:()=>{started=true;act=true;lastFrame=0;hp.disabled=false;initA();if(!document.hidden)raf=requestAnimationFrame(draw)}})};
   hp.onclick=intro;intro();
-  stop=()=>{cancelAnimationFrame(raf);ro.disconnect()}}
+  stop=()=>{if(raf)cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',onVisibility);ro.disconnect()}}
 
 /* ---------- Game 2: Ball Memory ---------- */
 function memG(v){
