@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.color_balls_tawny.twa",
+      "sha256_cert_fingerprints": ["70:97:EF:FE:F1:A4:E8:B2:FE:CF:6D:24:9E:9B:7D:7E:BF:74:DB:97:30:81:FB:4B:40:FB:AF:59:A1:DF:FE:D3"]
+    }
+  }
+]
