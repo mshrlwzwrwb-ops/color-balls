@@ -8,10 +8,6 @@
   "display": "standalone",
   "background_color": "#0b0f19",
   "theme_color": "#0b0f19",
-  "dir": "ltr",
-  "lang": "en",
-  "orientation": "portrait",
-  "categories": ["games"],
   "icons": [
     {
       "src": "/color-balls-icon-192.png",
