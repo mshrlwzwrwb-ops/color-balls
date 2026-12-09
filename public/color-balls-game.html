@@ -133,8 +133,9 @@ function apply(){document.documentElement.lang=lang;document.documentElement.dir
 function go(s){if(stop)stop();stop=null;screen=s;shell();const v=$('#view');
   if(s==='menu'){v.innerHTML=`<div class="menu"><img src="/color-balls-icon-512.png" width="72" height="72" alt="Color Balls logo" style="border-radius:18px;object-fit:cover"><div style="text-align:center"><div style="font-size:36px;font-weight:900">${t('app')}</div><div style="font-size:14px;color:var(--mut)">${t('tag')}</div></div><ul>${[0,1,2].map(i=>`<li><button class="card glass" data-g="${i}"><i style="background:${C[i][0]};box-shadow:0 0 18px ${C[i][1]}">${['🔗','🧠','🎯'][i]}</i><div><b>${t('g'+i)}</b><span>${t('d'+i)}</span></div></button></li>`).join('')}</ul><button class="card glass leaderboard-trigger" id="boardOpen" type="button"><i aria-hidden="true" style="background:rgba(251,191,36,.18);color:var(--acc);font-size:12px;font-weight:900">TOP</i><div><b>${t('board')}</b><span>${t('boardDesc')}</span></div></button></div><aside class="home-ad" aria-label="${lang==='he'?'פרסומת':'Advertisement'}"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3296720703975676" data-ad-slot="4008566066" data-ad-format="auto" data-full-width-responsive="true"></ins></aside>`;
     const menuAd=v.querySelector('.adsbygoogle');if(menuAd){try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch{}}
-    v.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{initA();go(+b.dataset.g)});
-    v.querySelector('#boardOpen')?.addEventListener('click',()=>window.openLeaderboard?.())}
+    v.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const game=+b.dataset.g;void window.requirePlayerName?.().then(allowed=>{if(allowed){initA();go(game)}})});
+    v.querySelector('#boardOpen')?.addEventListener('click',()=>window.openLeaderboard?.());
+    void window.requirePlayerName?.()}
   else [chainG,memG,tapG][s](v)}
 
 /* ---------- Game 1: Ball Chain ---------- */
