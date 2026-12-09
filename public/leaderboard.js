@@ -21,11 +21,11 @@
           statusUnavailable: "הלוח לא זמין כרגע; הניקוד נשמר לסנכרון",
           statusUpdated: "עודכן עכשיו",
           pending: "הניקוד ממתין לסנכרון כשהלוח יהיה זמין.",
-          nameLabel: "שם משתמש",
-          namePrivacy: "שם המשתמש גלוי לכל השחקנים. אין צורך בחשבון.",
-          namePlaceholder: "בחרו שם משתמש",
-          saveName: "שמור שם משתמש",
-          nameSaved: "שם המשתמש נשמר",
+          nameLabel: "כינוי ציבורי",
+          namePrivacy: "הכינוי גלוי לכל השחקנים. אין צורך בחשבון.",
+          namePlaceholder: "הכינוי שלך",
+          saveName: "שמור כינוי",
+          nameSaved: "הכינוי נשמר",
           empty: "עדיין אין תוצאות. שחק כדי להופיע כאן.",
           gameNames: { chain: "שרשרת כדורים", mem: "זיכרון כדורים", tap: "לחיצת צבע" },
           guest: "שחקן",
@@ -39,11 +39,11 @@
           statusUnavailable: "Leaderboard unavailable; scores are queued to sync",
           statusUpdated: "Updated just now",
           pending: "Scores are queued until the leaderboard is available.",
-          nameLabel: "Username",
-          namePrivacy: "Your username is visible to all players. No account is needed.",
-          namePlaceholder: "Choose a username",
-          saveName: "Save username",
-          nameSaved: "Username saved",
+          nameLabel: "Public nickname",
+          namePrivacy: "This nickname is visible to all players. No account is needed.",
+          namePlaceholder: "Your nickname",
+          saveName: "Save name",
+          nameSaved: "Nickname saved",
           empty: "No scores yet. Play a game to appear here.",
           gameNames: { chain: "Ball Chain", mem: "Ball Memory", tap: "Color Tap" },
           guest: "Guest",
@@ -131,20 +131,11 @@
 
   async function getPlayerName() {
     const storedName = await readValue("player-name")
-    if (typeof storedName !== "string") return ""
-    const name = storedName.normalize("NFKC").replace(/[\\p{Cc}\\p{Cf}]/gu, "").trim()
-    if (!name || /^Guest-[0-9A-F]{4}$/i.test(name) || /^שחקן-[0-9A-F]{4}$/i.test(name)) return ""
+    if (typeof storedName === "string" && storedName.trim()) return storedName
+    const strings = copy()
+    const name = `${strings.guest}-${(await getPlayerId()).slice(0, 4).toUpperCase()}`
+    await writeValue("player-name", name)
     return name
-  }
-
-  async function hasPlayerName() {
-    return Boolean(await getPlayerName())
-  }
-
-  async function requirePlayerName() {
-    if (await hasPlayerName()) return true
-    await openLeaderboard()
-    return false
   }
 
   function currentStrings() {
@@ -344,7 +335,7 @@
         </div>
         <form class="lb-name-form" data-name-form>
           <label for="lb-player-name">${strings.nameLabel}</label>
-          <div class="lb-name-row"><input id="lb-player-name" data-player-name maxlength="24" autocomplete="nickname" placeholder="${strings.namePlaceholder}" required><button class="ib" type="submit">${strings.saveName}</button></div>
+          <div class="lb-name-row"><input id="lb-player-name" data-player-name maxlength="24" autocomplete="nickname" required><button class="ib" type="submit">${strings.saveName}</button></div>
           <p class="lb-privacy">${strings.namePrivacy}</p>
         </form>
         <p class="lb-pending" data-pending aria-live="polite"></p>
@@ -390,7 +381,6 @@
   }
 
   window.openLeaderboard = openLeaderboard
-  window.requirePlayerName = requirePlayerName
   window.recordLocalScore = queueScore
   window.updateNetworkStatus = updateNetworkStatus
   window.addEventListener("online", () => {
