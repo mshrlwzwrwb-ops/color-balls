@@ -46,7 +46,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .menu ul{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:12px}
 .home-ad{flex:none;width:100%;display:flex;justify-content:center;align-items:center;overflow:hidden}
 .home-ad .adsbygoogle{width:100%;max-width:448px}
-.home-ad:has(.adsbygoogle[data-ad-status="unfilled"]){display:none}
+.home-ad:not(:has(.adsbygoogle[data-ad-status="filled"])){display:none}
 .network-status{color:var(--mut);font-size:12px;font-weight:600}.network-status.is-offline{color:var(--acc)}
 .trophy-trigger{color:var(--acc);border-color:rgba(251,191,36,.35)}
 .lb-view{background:#0b0f19}
