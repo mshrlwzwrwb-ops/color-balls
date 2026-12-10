@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v10"
+const CACHE_VERSION = "v11"
 const CACHE_NAME = `color-balls-shell-${CACHE_VERSION}`
 const APP_SHELL = [
   `/color-balls-game.html?offline=${CACHE_VERSION}`,
