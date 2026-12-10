@@ -7,6 +7,7 @@
   let syncing = false
   let currentDialog = null
   let currentGame = "chain"
+  let refreshController = null
   let refreshInterval = 0
   let syncTimer = 0
 
@@ -207,36 +208,57 @@
   function renderEntries(dialog, entries, game) {
     const list = dialog.querySelector("[data-entries]")
     const strings = currentStrings()
-    list.replaceChildren()
 
     if (!entries.length) {
+      const existingEmptyState = list.firstElementChild
+      if (list.children.length === 1 && existingEmptyState?.classList.contains("lb-empty")) return
       const empty = document.createElement("li")
       empty.className = "lb-empty"
       empty.textContent = strings.empty
-      list.append(empty)
+      list.replaceChildren(empty)
       return
     }
 
-    entries.forEach((entry, index) => {
+    const formattedEntries = entries.map((entry, index) => ({
+      rank: String(index + 1),
+      playerName: String(entry.playerName || strings.guest),
+      score: Number(entry.score || 0).toLocaleString(document.documentElement.lang === "he" ? "he-IL" : "en-US"),
+    }))
+    const unchanged = list.children.length === formattedEntries.length && formattedEntries.every((entry, index) => {
+      const row = list.children[index]
+      return row?.classList.contains("lb-row") &&
+        row.children[0]?.textContent === entry.rank &&
+        row.children[1]?.textContent === entry.playerName &&
+        row.children[2]?.textContent === entry.score
+    })
+    if (unchanged) return
+
+    const fragment = document.createDocumentFragment()
+    formattedEntries.forEach((entry) => {
       const row = document.createElement("li")
       row.className = "lb-row"
       const rank = document.createElement("span")
       rank.className = "lb-rank"
-      rank.textContent = String(index + 1)
+      rank.textContent = entry.rank
       const name = document.createElement("span")
       name.className = "lb-player"
-      name.textContent = String(entry.playerName || strings.guest)
+      name.textContent = entry.playerName
       const score = document.createElement("strong")
       score.className = "lb-score"
-      score.textContent = Number(entry.score || 0).toLocaleString(document.documentElement.lang === "he" ? "he-IL" : "en-US")
+      score.textContent = entry.score
       row.append(rank, name, score)
-      list.append(row)
+      fragment.append(row)
     })
+    list.replaceChildren(fragment)
   }
 
   async function refreshLeaderboard(game, dialog = currentDialog) {
     if (!dialog || currentDialog !== dialog) return
     currentGame = game
+    refreshController?.abort()
+    const requestController = new AbortController()
+    refreshController = requestController
+    const isCurrentRequest = () => currentDialog === dialog && currentGame === game && refreshController === requestController
     const strings = currentStrings()
     dialog.querySelectorAll("[data-game]").forEach((button) => {
       const selected = button.dataset.game === game
@@ -246,28 +268,33 @@
 
     const status = dialog.querySelector("[data-status]")
     const cached = await readValue(`leaderboard:${game}`)
+    if (!isCurrentRequest()) return
     if (cached && Array.isArray(cached.entries)) renderEntries(dialog, cached.entries, game)
 
     if (!navigator.onLine) {
-      status.textContent = strings.statusOffline
+      if (status.textContent !== strings.statusOffline) status.textContent = strings.statusOffline
       updatePendingMessage(dialog)
       return
     }
 
-    if (!cached) status.textContent = strings.statusOnline
+    if (!cached && status.textContent !== strings.statusOnline) status.textContent = strings.statusOnline
     try {
       const response = await fetch(`${apiPath}?game=${encodeURIComponent(game)}`, {
         headers: { Accept: "application/json" },
         cache: "no-store",
+        signal: requestController.signal,
       })
+      if (!isCurrentRequest()) return
       if (!response.ok) throw new Error("Leaderboard unavailable")
       const data = await response.json()
-      if (!Array.isArray(data.entries) || currentDialog !== dialog || currentGame !== game) return
+      if (!Array.isArray(data.entries) || !isCurrentRequest()) return
       await writeValue(`leaderboard:${game}`, data)
+      if (!isCurrentRequest()) return
       renderEntries(dialog, data.entries, game)
-      status.textContent = strings.statusUpdated
+      if (status.textContent !== strings.statusUpdated) status.textContent = strings.statusUpdated
     } catch {
-      status.textContent = strings.statusUnavailable
+      if (requestController.signal.aborted || !isCurrentRequest()) return
+      if (status.textContent !== strings.statusUnavailable) status.textContent = strings.statusUnavailable
       if (!cached) renderEntries(dialog, [], game)
     }
     updatePendingMessage(dialog)
@@ -307,6 +334,8 @@
   function closeLeaderboard(dialog) {
     if (currentDialog !== dialog) return
     currentDialog = null
+    refreshController?.abort()
+    refreshController = null
     window.clearInterval(refreshInterval)
     refreshInterval = 0
     dialog.remove()
