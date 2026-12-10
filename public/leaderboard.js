@@ -224,32 +224,35 @@
       playerName: String(entry.playerName || strings.guest),
       score: Number(entry.score || 0).toLocaleString(document.documentElement.lang === "he" ? "he-IL" : "en-US"),
     }))
-    const unchanged = list.children.length === formattedEntries.length && formattedEntries.every((entry, index) => {
-      const row = list.children[index]
-      return row?.classList.contains("lb-row") &&
-        row.children[0]?.textContent === entry.rank &&
+    const rows = Array.from(list.querySelectorAll(".lb-row"))
+    const unchanged = rows.length === formattedEntries.length && formattedEntries.every((entry, index) => {
+      const row = rows[index]
+      return row.children[0]?.textContent === entry.rank &&
         row.children[1]?.textContent === entry.playerName &&
         row.children[2]?.textContent === entry.score
     })
     if (unchanged) return
 
-    const fragment = document.createDocumentFragment()
-    formattedEntries.forEach((entry) => {
-      const row = document.createElement("li")
-      row.className = "lb-row"
-      const rank = document.createElement("span")
-      rank.className = "lb-rank"
-      rank.textContent = entry.rank
-      const name = document.createElement("span")
-      name.className = "lb-player"
-      name.textContent = entry.playerName
-      const score = document.createElement("strong")
-      score.className = "lb-score"
-      score.textContent = entry.score
-      row.append(rank, name, score)
-      fragment.append(row)
+    if (rows.length === 0) list.replaceChildren()
+    rows.slice(formattedEntries.length).forEach((row) => row.remove())
+    formattedEntries.forEach((entry, index) => {
+      let row = rows[index]
+      if (!row) {
+        row = document.createElement("li")
+        row.className = "lb-row"
+        const rank = document.createElement("span")
+        rank.className = "lb-rank"
+        const name = document.createElement("span")
+        name.className = "lb-player"
+        const score = document.createElement("strong")
+        score.className = "lb-score"
+        row.append(rank, name, score)
+        list.append(row)
+      }
+      row.children[0].textContent = entry.rank
+      row.children[1].textContent = entry.playerName
+      row.children[2].textContent = entry.score
     })
-    list.replaceChildren(fragment)
   }
 
   async function refreshLeaderboard(game, dialog = currentDialog) {
