@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="he" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Color Balls</title>
+<title>Color Balls | Three Quick, Colorful Games</title>
+<meta name="description" content="Play three colorful games: connect matching balls, repeat the light sequence, and tap the named color. Quick, relaxing challenges you can enjoy online or offline.">
 <meta name="theme-color" content="#0b0f19">
 <meta name="application-name" content="Color Balls">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -77,7 +78,7 @@ round:'Round',watch:'Watch the sequence...',turn:'Your turn!',nice:'Nice!',
 mi:'The balls light up one after another. Repeat exactly the same sequence by tapping them. Every round adds one more ball to remember.',mo:'Sequence broken',mt:'Rounds completed: {n}',
 time:'Time',streak:'Streak',tap:'Tap',
 ti:'A color name appears. Tap the ball of that color as fast as you can. The right ball gives a small pulse of light. You have 30 seconds, and every mistake costs 2 seconds.',to:'Time’s up!',tt:'Correct taps: {n}',lang:'עב'}};
-let lang='he',snd=true,screen='menu',stop=null,AC=null;
+let lang='en',snd=true,screen='menu',stop=null,AC=null;
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 if(['he','en'].includes(store.get('cb_lang')))lang=store.get('cb_lang');
 const t=(k,v)=>{let s=T[lang][k];if(v)for(const x in v)s=s.replace('{'+x+'}',v[x]);return s};

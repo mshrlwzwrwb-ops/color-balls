@@ -2,7 +2,7 @@
   "id": "/color-balls-game.html",
   "name": "Color Balls",
   "short_name": "Color Balls",
-  "description": "Three colorful offline games with a live leaderboard",
+  "description": "Three quick, colorful games you can enjoy online or offline.",
   "start_url": "/color-balls-game.html",
   "scope": "/",
   "display": "standalone",
